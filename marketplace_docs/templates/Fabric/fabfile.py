@@ -140,6 +140,13 @@ def configure_swap():
     run("swapon /swapfile")
     run("echo '/swapfile none swap sw 0 0' >> /etc/fstab")
 
+def wait_for_cloud_init():
+    # A fresh droplet is still running first-boot cloud-init, which runs
+    # its own apt-get update; that doesn't share apt-get remove/install's
+    # dpkg lock, and can delete the package lists out from under them.
+    # cloud-init 23.4+ exits with 2 if it finished with recoverable errors.
+    run("cloud-init status --wait", warn_only=True)
+
 def disable_conflicting_services():
     # The default Ubuntu behavior of the apt-daily.timer systemd job
     # results in `apt update` running immediately on boot if it's been
@@ -162,6 +169,7 @@ def build_image():
     """
     Configure the build droplet, clean up and shut down for snapshotting
     """
+    wait_for_cloud_init()
     disable_conflicting_services()
     install_pkgs()
     install_files()
